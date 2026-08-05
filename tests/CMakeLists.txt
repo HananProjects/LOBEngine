@@ -1,6 +1,8 @@
 include(GoogleTest)
 
-# M0 smoke test only — real suites (core/, protocol/, concurrency/, integration/) land starting M1.
-add_executable(lobengine_smoke_test smoke_test.cpp)
-target_link_libraries(lobengine_smoke_test PRIVATE lobengine_core GTest::gtest_main)
-gtest_discover_tests(lobengine_smoke_test)
+add_executable(lobengine_core_tests
+    core/test_order_book.cpp
+    core/test_matching_engine.cpp
+)
+target_link_libraries(lobengine_core_tests PRIVATE lobengine_core GTest::gtest_main)
+gtest_discover_tests(lobengine_core_tests)

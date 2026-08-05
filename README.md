@@ -6,10 +6,12 @@ path, a lock-free SPSC queue verified under ThreadSanitizer, and hand-rolled
 binary (ITCH-inspired) and ASCII (FIX-lite) wire protocols connecting a
 simulated exchange to a market-making strategy client.
 
-**Status: early scaffold (M0).** Core matching logic, benchmarks, and the
-concurrent pipeline land in the milestones below. This section will be
-replaced with real measured numbers once they exist — see `CLAUDE.md` for the
-full milestone plan and phase status.
+**Status: M1 complete.** The order book and matching engine are implemented and
+tested (23 GoogleTest cases: price-time priority, partial fills, multi-level
+sweeps, cancel isolation, asymmetric modify semantics), passing under ASan+UBSan,
+ThreadSanitizer, and Release. Benchmarks and the concurrent pipeline land in the
+milestones below — this section will be replaced with real measured numbers once
+they exist. See `CLAUDE.md` for the full milestone plan and phase status.
 
 ## Build
 

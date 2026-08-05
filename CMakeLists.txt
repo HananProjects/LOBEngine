@@ -18,10 +18,12 @@ add_library(lobengine_options INTERFACE)
 lobengine_set_warnings(lobengine_options)
 lobengine_enable_sanitizers(lobengine_options)
 
-# Header-only interface library exposing include/. Gains real .cpp sources starting M1.
-add_library(lobengine_core INTERFACE)
-target_include_directories(lobengine_core INTERFACE ${CMAKE_SOURCE_DIR}/include)
-target_link_libraries(lobengine_core INTERFACE lobengine_options)
+add_library(lobengine_core
+    src/core/order_book.cpp
+    src/core/matching_engine.cpp
+)
+target_include_directories(lobengine_core PUBLIC ${CMAKE_SOURCE_DIR}/include)
+target_link_libraries(lobengine_core PUBLIC lobengine_options)
 
 if(LOBENGINE_BUILD_TESTS)
     include(FetchContent)
