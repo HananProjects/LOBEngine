@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 #include <variant>
 
 #include "lobengine/core/types.hpp"
@@ -52,10 +53,12 @@ using FixLiteMessage = std::variant<NewOrderMessage, CancelRequestMessage, Cance
 // length prefix).
 std::string encode(const FixLiteMessage& msg);
 
-enum class DecodeResult { Ok, Malformed, UnknownMsgType };
+enum class FixLiteDecodeResult { Ok, Malformed, UnknownMsgType };
 
-// `raw` should not include the trailing SOH (strip it, or split on it,
-// before calling — see encode()'s framing note above).
-DecodeResult decode(std::string_view raw, FixLiteMessage& out);
+// `raw` may include or omit the trailing SOH from encode()'s output —
+// tokenizing stops at raw's end either way, so a datagram containing
+// exactly one encode()d message (trailing SOH and all) can be handed to
+// this directly, which is what exchange/order_gateway.hpp does.
+FixLiteDecodeResult decode(std::string_view raw, FixLiteMessage& out);
 
 }  // namespace lobengine::protocol

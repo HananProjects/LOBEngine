@@ -6,22 +6,27 @@ path, a lock-free SPSC queue verified under ThreadSanitizer, and hand-rolled
 binary (ITCH-inspired) and ASCII (FIX-lite) wire protocols connecting a
 simulated exchange to a market-making strategy client.
 
-**Status: M3 complete.** The order book and matching engine are implemented and
-tested (55 GoogleTest cases total), passing under ASan+UBSan, ThreadSanitizer,
-and Release. Order allocation runs through a fixed-capacity
-`ObjectPool<Order,Capacity>` — zero malloc/free on the hot path after startup.
-`MatchingEngine::submit()` measures p50 ≈ 230-280ns / p99 ≈ 1.2-1.4μs
-(single-threaded, in-process; full writeup, including an honest pool-vs-`malloc`
-result, in `bench/results/`). M3 added the concurrency and wire-protocol
-primitives the full pipeline will run on: a lock-free `SPSCRingBuffer<T>`
-proven race-free by a real two-thread stress test under ThreadSanitizer (not
-just reviewed), a binary big-endian ITCH-lite market-data codec, an ASCII
-SOH-delimited FIX-lite order-entry codec, and a UDP socket primitive proven
-over a real loopback send→receive→decode round trip. Wiring these into the
-actual multi-threaded gateway/publisher/feed-handler/strategy-client pipeline
-against the live matching engine is M4's scope, not repeated in M3. See
-`CLAUDE.md` for the full milestone plan, phase status, and machine-specific
-gotchas encountered along the way.
+**Status: M4 complete.** The full pipeline in the architecture diagram below
+now runs as real threads: an order-entry gateway decodes FIX-lite orders off
+a real loopback UDP socket, a matching-engine thread applies them to the
+order book and publishes fills/resting-order events, an MD-publisher thread
+fans those out (binary ITCH-lite) to subscribers, and a market-maker
+strategy client rebuilds its own view of the book purely from that feed and
+quotes back through the gateway. 70 GoogleTest cases total — including a
+real 4-thread end-to-end integration test with no mocking anywhere in the
+path — all passing under ASan+UBSan, ThreadSanitizer, and Release.
+
+Two honest numbers so far: `MatchingEngine::submit()` in-process is p50 ≈
+230-280ns / p99 ≈ 1.2-1.4μs; the *same* order placed over the wire and
+observed coming back out as a fill over the MD feed — real UDP sockets,
+three thread hops, no shortcuts — is p50 ≈ 84-92μs, about 300x slower.
+That gap is the actual cost of the transport layer, not the matching logic,
+and the writeup says so plainly (`bench/results/`) rather than only
+reporting the flattering number. The `ObjectPool` vs `malloc` comparison
+also came back a wash on this machine (glibc's tcache is itself a
+free-list allocator) — also written up honestly rather than glossed over.
+See `CLAUDE.md` for the full milestone plan, phase status, and
+machine-specific gotchas encountered along the way.
 
 ## Build
 
@@ -38,6 +43,6 @@ concurrency tests), `release` (optimized, for real benchmark numbers).
 ## Design notes
 
 Full rationale (order book data structure, allocator, lock-free queue design,
-wire protocol formats) lives in `CLAUDE.md`. Real M2 benchmark numbers (and
-the honest pool-vs-malloc methodology writeup) are in `bench/results/`; M4
-adds end-to-end wire-to-fill numbers on top.
+wire protocol formats, exchange/strategy wiring) lives in `CLAUDE.md`. Every
+real benchmark number and its honest methodology writeup — including where
+the numbers *didn't* flatter the design — is in `bench/results/`.

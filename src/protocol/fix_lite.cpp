@@ -86,27 +86,27 @@ std::string encode(const FixLiteMessage& msg) {
         msg);
 }
 
-DecodeResult decode(std::string_view raw, FixLiteMessage& out) {
+FixLiteDecodeResult decode(std::string_view raw, FixLiteMessage& out) {
     std::vector<ParsedField> fields = tokenize(raw);
     std::string_view msg_type = find_tag(fields, "35");
-    if (msg_type.size() != 1) return DecodeResult::Malformed;
+    if (msg_type.size() != 1) return FixLiteDecodeResult::Malformed;
 
     OrderId id;
     SeqNum seq;
     if (!parse_int(find_tag(fields, "11"), id) || !parse_int(find_tag(fields, "34"), seq)) {
-        return DecodeResult::Malformed;
+        return FixLiteDecodeResult::Malformed;
     }
 
     switch (msg_type[0]) {
         case 'D': {
             std::string_view side_str = find_tag(fields, "54");
             std::string_view type_str = find_tag(fields, "40");
-            if (side_str.size() != 1 || type_str.size() != 1) return DecodeResult::Malformed;
+            if (side_str.size() != 1 || type_str.size() != 1) return FixLiteDecodeResult::Malformed;
 
             Price price;
             Qty quantity;
             if (!parse_int(find_tag(fields, "44"), price) || !parse_int(find_tag(fields, "38"), quantity)) {
-                return DecodeResult::Malformed;
+                return FixLiteDecodeResult::Malformed;
             }
 
             Side side;
@@ -115,7 +115,7 @@ DecodeResult decode(std::string_view raw, FixLiteMessage& out) {
             } else if (side_str[0] == '2') {
                 side = Side::Sell;
             } else {
-                return DecodeResult::Malformed;
+                return FixLiteDecodeResult::Malformed;
             }
 
             OrderType type;
@@ -124,27 +124,27 @@ DecodeResult decode(std::string_view raw, FixLiteMessage& out) {
             } else if (type_str[0] == '1') {
                 type = OrderType::Market;
             } else {
-                return DecodeResult::Malformed;
+                return FixLiteDecodeResult::Malformed;
             }
 
             out = NewOrderMessage{id, side, type, price, quantity, seq};
-            return DecodeResult::Ok;
+            return FixLiteDecodeResult::Ok;
         }
         case 'F': {
             out = CancelRequestMessage{id, seq};
-            return DecodeResult::Ok;
+            return FixLiteDecodeResult::Ok;
         }
         case 'G': {
             Price new_price;
             Qty new_quantity;
             if (!parse_int(find_tag(fields, "44"), new_price) || !parse_int(find_tag(fields, "38"), new_quantity)) {
-                return DecodeResult::Malformed;
+                return FixLiteDecodeResult::Malformed;
             }
             out = CancelReplaceMessage{id, new_price, new_quantity, seq};
-            return DecodeResult::Ok;
+            return FixLiteDecodeResult::Ok;
         }
         default:
-            return DecodeResult::UnknownMsgType;
+            return FixLiteDecodeResult::UnknownMsgType;
     }
 }
 

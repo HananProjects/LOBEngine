@@ -50,6 +50,31 @@ add_library(lobengine_net
 target_include_directories(lobengine_net PUBLIC ${CMAKE_SOURCE_DIR}/include)
 target_link_libraries(lobengine_net PUBLIC lobengine_options)
 
+# Exchange side (M4): gateway, matching-engine thread loop, MD publisher —
+# the "simulated exchange" boxes in CLAUDE.md's architecture diagram.
+add_library(lobengine_exchange
+    src/exchange/order_gateway.cpp
+    src/exchange/matching_loop.cpp
+    src/exchange/md_publisher.cpp
+)
+target_include_directories(lobengine_exchange PUBLIC ${CMAKE_SOURCE_DIR}/include)
+target_link_libraries(lobengine_exchange PUBLIC
+    lobengine_options
+    lobengine_core
+    lobengine_protocol
+    lobengine_net
+    lobengine_concurrency
+)
+
+# Client side (M4): feed handler (MarketDataBookView, header-only) +
+# market-maker strategy client — the "feed handler -> strategy client"
+# boxes in CLAUDE.md's architecture diagram.
+add_library(lobengine_strategy
+    src/strategy/market_maker.cpp
+)
+target_include_directories(lobengine_strategy PUBLIC ${CMAKE_SOURCE_DIR}/include)
+target_link_libraries(lobengine_strategy PUBLIC lobengine_options lobengine_protocol lobengine_net)
+
 if(LOBENGINE_BUILD_TESTS)
     include(FetchContent)
     set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)

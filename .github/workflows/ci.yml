@@ -27,6 +27,7 @@ jobs:
         run: |
           ./build/debug/bench/bench_pool_vs_malloc
           ./build/debug/bench/bench_matching_engine
+          ./build/debug/bench/bench_end_to_end
 
   build-and-test-tsan:
     # Added in M3: SPSCRingBuffer's correctness claim only means anything if

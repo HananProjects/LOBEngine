@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -22,7 +23,15 @@ public:
     // DecodeResult), even though, unlike those, this is a one-time
     // startup/resource-acquisition failure rather than a per-message
     // business outcome.
-    static std::optional<UdpSocket> create(const std::string& host, std::uint16_t port);
+    //
+    // `receive_timeout` of zero (the default) means receive() blocks
+    // indefinitely, matching M3's original behavior. A nonzero timeout
+    // makes receive() return 0 after that long with no datagram — added in
+    // M4 so a thread loop reading this socket can wake up periodically to
+    // check a stop flag instead of blocking in recvfrom() forever (see
+    // exchange/order_gateway.hpp and strategy/market_maker.hpp).
+    static std::optional<UdpSocket> create(const std::string& host, std::uint16_t port,
+                                            std::chrono::milliseconds receive_timeout = std::chrono::milliseconds{0});
 
     ~UdpSocket();
 
@@ -35,8 +44,9 @@ public:
     // invalid address, a send error, or a short write.
     bool send_to(const std::string& host, std::uint16_t port, std::span<const std::byte> data) const;
 
-    // Blocking receive of a single datagram into `buffer`. Returns the
-    // number of bytes received, or 0 on error.
+    // Receives a single datagram into `buffer`. Returns the number of bytes
+    // received, or 0 on error, a zero-length datagram, or (if a nonzero
+    // receive_timeout was set at creation) a timeout with nothing received.
     std::size_t receive(std::span<std::byte> buffer) const;
 
     std::uint16_t local_port() const;

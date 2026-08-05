@@ -3,6 +3,7 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 namespace lobengine::net {
@@ -18,7 +19,8 @@ bool make_addr(const std::string& host, std::uint16_t port, sockaddr_in& out) {
 
 }  // namespace
 
-std::optional<UdpSocket> UdpSocket::create(const std::string& host, std::uint16_t port) {
+std::optional<UdpSocket> UdpSocket::create(const std::string& host, std::uint16_t port,
+                                            std::chrono::milliseconds receive_timeout) {
     sockaddr_in addr;
     if (!make_addr(host, port, addr)) return std::nullopt;
 
@@ -29,6 +31,17 @@ std::optional<UdpSocket> UdpSocket::create(const std::string& host, std::uint16_
         ::close(fd);
         return std::nullopt;
     }
+
+    if (receive_timeout.count() > 0) {
+        timeval tv{};
+        tv.tv_sec = static_cast<decltype(tv.tv_sec)>(receive_timeout.count() / 1000);
+        tv.tv_usec = static_cast<decltype(tv.tv_usec)>((receive_timeout.count() % 1000) * 1000);
+        if (::setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) < 0) {
+            ::close(fd);
+            return std::nullopt;
+        }
+    }
+
     return UdpSocket(fd);
 }
 

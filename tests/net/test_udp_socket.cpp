@@ -46,7 +46,7 @@ TEST(UdpSocket, MarketDataMessageSurvivesLoopbackRoundTrip) {
 
     MarketDataMessage decoded;
     std::size_t consumed = 0;
-    ASSERT_EQ(decode(std::span(received_buf.data(), received), decoded, consumed), DecodeResult::Ok);
+    ASSERT_EQ(decode(std::span(received_buf.data(), received), decoded, consumed), MarketDataDecodeResult::Ok);
     ASSERT_TRUE(std::holds_alternative<AddOrderMd>(decoded));
     EXPECT_EQ(std::get<AddOrderMd>(decoded), msg);
 }

@@ -10,7 +10,7 @@ TEST(FixLite, NewOrderRoundTrips) {
     std::string wire = encode(msg);
 
     FixLiteMessage decoded;
-    ASSERT_EQ(decode(wire, decoded), DecodeResult::Ok);
+    ASSERT_EQ(decode(wire, decoded), FixLiteDecodeResult::Ok);
     ASSERT_TRUE(std::holds_alternative<NewOrderMessage>(decoded));
     EXPECT_EQ(std::get<NewOrderMessage>(decoded), msg);
 }
@@ -18,14 +18,14 @@ TEST(FixLite, NewOrderRoundTrips) {
 TEST(FixLite, NewOrderRoundTripsSellMarket) {
     NewOrderMessage msg{1, Side::Sell, OrderType::Market, 0, 5, 0};
     FixLiteMessage decoded;
-    ASSERT_EQ(decode(encode(msg), decoded), DecodeResult::Ok);
+    ASSERT_EQ(decode(encode(msg), decoded), FixLiteDecodeResult::Ok);
     EXPECT_EQ(std::get<NewOrderMessage>(decoded), msg);
 }
 
 TEST(FixLite, CancelRequestRoundTrips) {
     CancelRequestMessage msg{99, 3};
     FixLiteMessage decoded;
-    ASSERT_EQ(decode(encode(msg), decoded), DecodeResult::Ok);
+    ASSERT_EQ(decode(encode(msg), decoded), FixLiteDecodeResult::Ok);
     ASSERT_TRUE(std::holds_alternative<CancelRequestMessage>(decoded));
     EXPECT_EQ(std::get<CancelRequestMessage>(decoded), msg);
 }
@@ -33,7 +33,7 @@ TEST(FixLite, CancelRequestRoundTrips) {
 TEST(FixLite, CancelReplaceRoundTrips) {
     CancelReplaceMessage msg{7, 10100, 250, 12};
     FixLiteMessage decoded;
-    ASSERT_EQ(decode(encode(msg), decoded), DecodeResult::Ok);
+    ASSERT_EQ(decode(encode(msg), decoded), FixLiteDecodeResult::Ok);
     ASSERT_TRUE(std::holds_alternative<CancelReplaceMessage>(decoded));
     EXPECT_EQ(std::get<CancelReplaceMessage>(decoded), msg);
 }
@@ -51,23 +51,23 @@ TEST(FixLite, DecodeRejectsMissingRequiredTag) {
     // 35=D present but no 11 (order id).
     std::string wire = std::string("35=D") + kSoh + "54=1" + kSoh + "40=2" + kSoh + "44=100" + kSoh + "38=10" +
                         kSoh + "34=0" + kSoh;
-    EXPECT_EQ(decode(wire, decoded), DecodeResult::Malformed);
+    EXPECT_EQ(decode(wire, decoded), FixLiteDecodeResult::Malformed);
 }
 
 TEST(FixLite, DecodeRejectsNonNumericField) {
     FixLiteMessage decoded;
     std::string wire = std::string("35=D") + kSoh + "11=abc" + kSoh + "54=1" + kSoh + "40=2" + kSoh + "44=100" +
                         kSoh + "38=10" + kSoh + "34=0" + kSoh;
-    EXPECT_EQ(decode(wire, decoded), DecodeResult::Malformed);
+    EXPECT_EQ(decode(wire, decoded), FixLiteDecodeResult::Malformed);
 }
 
 TEST(FixLite, DecodeRejectsUnknownMsgType) {
     FixLiteMessage decoded;
     std::string wire = std::string("35=Z") + kSoh + "11=1" + kSoh + "34=0" + kSoh;
-    EXPECT_EQ(decode(wire, decoded), DecodeResult::UnknownMsgType);
+    EXPECT_EQ(decode(wire, decoded), FixLiteDecodeResult::UnknownMsgType);
 }
 
 TEST(FixLite, DecodeRejectsEmptyInput) {
     FixLiteMessage decoded;
-    EXPECT_EQ(decode("", decoded), DecodeResult::Malformed);
+    EXPECT_EQ(decode("", decoded), FixLiteDecodeResult::Malformed);
 }
