@@ -6,17 +6,21 @@ path, a lock-free SPSC queue verified under ThreadSanitizer, and hand-rolled
 binary (ITCH-inspired) and ASCII (FIX-lite) wire protocols connecting a
 simulated exchange to a market-making strategy client.
 
-**Status: M2 complete.** The order book and matching engine are implemented and
-tested (28 GoogleTest cases: price-time priority, partial fills, multi-level
-sweeps, cancel isolation, asymmetric modify semantics, object-pool allocation/
-exhaustion/reuse), passing under ASan+UBSan, ThreadSanitizer, and Release. Order
-allocation runs through a fixed-capacity `ObjectPool<Order,Capacity>` — zero
-malloc/free on the hot path after startup. First measured numbers exist:
-`MatchingEngine::submit()` p50 ≈ 230-280ns / p99 ≈ 1.2-1.4μs (single-threaded,
-in-process). The pool-vs-`malloc` comparison came back a statistical wash on this
-machine (glibc's tcache is itself a free-list allocator for small objects) — full
-honest writeup in `bench/results/m2-*.md`. The concurrent pipeline lands in M3.
-See `CLAUDE.md` for the full milestone plan, phase status, and machine-specific
+**Status: M3 complete.** The order book and matching engine are implemented and
+tested (55 GoogleTest cases total), passing under ASan+UBSan, ThreadSanitizer,
+and Release. Order allocation runs through a fixed-capacity
+`ObjectPool<Order,Capacity>` — zero malloc/free on the hot path after startup.
+`MatchingEngine::submit()` measures p50 ≈ 230-280ns / p99 ≈ 1.2-1.4μs
+(single-threaded, in-process; full writeup, including an honest pool-vs-`malloc`
+result, in `bench/results/`). M3 added the concurrency and wire-protocol
+primitives the full pipeline will run on: a lock-free `SPSCRingBuffer<T>`
+proven race-free by a real two-thread stress test under ThreadSanitizer (not
+just reviewed), a binary big-endian ITCH-lite market-data codec, an ASCII
+SOH-delimited FIX-lite order-entry codec, and a UDP socket primitive proven
+over a real loopback send→receive→decode round trip. Wiring these into the
+actual multi-threaded gateway/publisher/feed-handler/strategy-client pipeline
+against the live matching engine is M4's scope, not repeated in M3. See
+`CLAUDE.md` for the full milestone plan, phase status, and machine-specific
 gotchas encountered along the way.
 
 ## Build
