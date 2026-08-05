@@ -81,7 +81,8 @@ Price OrderBook::scan_up(std::size_t lo_idx_inclusive) const noexcept {
 }
 
 Order* OrderBook::add(OrderId id, Price price, Qty quantity, Side side, SeqNum seq) {
-    auto* order = new Order{};
+    Order* order = pool_.acquire();
+    if (order == nullptr) return nullptr;  // pool exhausted — see kOrderPoolCapacity
     order->id = id;
     order->price = price;
     order->quantity = quantity;
@@ -121,7 +122,7 @@ void OrderBook::remove(Order* order) {
             cached_best_ask_ = (idx + 1 >= ask_levels_.size()) ? (max_price_ + 1) : scan_up(idx + 1);
         }
     }
-    delete order;  // TODO(M2): return to ObjectPool instead of delete
+    pool_.release(order);
 }
 
 CancelResult OrderBook::cancel(OrderId id) {
