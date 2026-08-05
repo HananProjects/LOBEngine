@@ -1,0 +1,22 @@
+# Build output
+build/
+compile_commands.json
+
+# Sanitizer / test output
+*.log
+Testing/
+CTestTestfile.cmake
+
+# Benchmark raw output (markdown snapshots under bench/results/*.md are committed intentionally)
+bench/results/*.raw
+bench/results/*.csv
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+*.swp
+
+# clangd
+.cache/
+.clangd/

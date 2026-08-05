@@ -1,0 +1,27 @@
+option(ENABLE_ASAN "Enable AddressSanitizer" OFF)
+option(ENABLE_UBSAN "Enable UndefinedBehaviorSanitizer" OFF)
+option(ENABLE_TSAN "Enable ThreadSanitizer" OFF)
+
+if((ENABLE_ASAN OR ENABLE_UBSAN) AND ENABLE_TSAN)
+    message(FATAL_ERROR "ThreadSanitizer cannot be combined with AddressSanitizer/UBSan in one binary")
+endif()
+
+# Applies the sanitizer flags selected via the options above to an INTERFACE/library target.
+function(lobengine_enable_sanitizers target)
+    set(sanitizers "")
+    if(ENABLE_ASAN)
+        list(APPEND sanitizers "address")
+    endif()
+    if(ENABLE_UBSAN)
+        list(APPEND sanitizers "undefined")
+    endif()
+    if(ENABLE_TSAN)
+        list(APPEND sanitizers "thread")
+    endif()
+
+    if(sanitizers)
+        list(JOIN sanitizers "," sanitizer_list)
+        target_compile_options(${target} INTERFACE -fsanitize=${sanitizer_list} -fno-omit-frame-pointer)
+        target_link_options(${target} INTERFACE -fsanitize=${sanitizer_list})
+    endif()
+endfunction()
