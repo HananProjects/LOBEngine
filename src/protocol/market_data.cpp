@@ -86,15 +86,15 @@ std::size_t encode(const MarketDataMessage& msg, std::span<std::byte> out) {
     return offset;
 }
 
-DecodeResult decode(std::span<const std::byte> raw, MarketDataMessage& out, std::size_t& consumed) {
-    if (raw.empty()) return DecodeResult::TooShort;
+MarketDataDecodeResult decode(std::span<const std::byte> raw, MarketDataMessage& out, std::size_t& consumed) {
+    if (raw.empty()) return MarketDataDecodeResult::TooShort;
     std::size_t offset = 0;
     std::uint8_t tag = read_u8(raw, offset);
 
     switch (tag) {
         case kAddTag: {
             constexpr std::size_t kSize = 1 + 8 + 1 + 4 + 8 + 8;
-            if (raw.size() < kSize) return DecodeResult::TooShort;
+            if (raw.size() < kSize) return MarketDataDecodeResult::TooShort;
             OrderId id = read_be64(raw, offset);
             Side side = read_u8(raw, offset) == 0 ? Side::Buy : Side::Sell;
             Price price = read_price(raw, offset);
@@ -102,11 +102,11 @@ DecodeResult decode(std::span<const std::byte> raw, MarketDataMessage& out, std:
             SeqNum seq = read_be64(raw, offset);
             out = AddOrderMd{id, side, price, quantity, seq};
             consumed = offset;
-            return DecodeResult::Ok;
+            return MarketDataDecodeResult::Ok;
         }
         case kTradeTag: {
             constexpr std::size_t kSize = 1 + 8 + 8 + 4 + 8 + 8;
-            if (raw.size() < kSize) return DecodeResult::TooShort;
+            if (raw.size() < kSize) return MarketDataDecodeResult::TooShort;
             OrderId resting_id = read_be64(raw, offset);
             OrderId aggressor_id = read_be64(raw, offset);
             Price price = read_price(raw, offset);
@@ -114,19 +114,19 @@ DecodeResult decode(std::span<const std::byte> raw, MarketDataMessage& out, std:
             SeqNum seq = read_be64(raw, offset);
             out = TradeMd{resting_id, aggressor_id, price, quantity, seq};
             consumed = offset;
-            return DecodeResult::Ok;
+            return MarketDataDecodeResult::Ok;
         }
         case kDeleteTag: {
             constexpr std::size_t kSize = 1 + 8 + 8;
-            if (raw.size() < kSize) return DecodeResult::TooShort;
+            if (raw.size() < kSize) return MarketDataDecodeResult::TooShort;
             OrderId id = read_be64(raw, offset);
             SeqNum seq = read_be64(raw, offset);
             out = DeleteOrderMd{id, seq};
             consumed = offset;
-            return DecodeResult::Ok;
+            return MarketDataDecodeResult::Ok;
         }
         default:
-            return DecodeResult::UnknownMsgType;
+            return MarketDataDecodeResult::UnknownMsgType;
     }
 }
 

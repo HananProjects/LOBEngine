@@ -22,7 +22,7 @@ TEST(MarketData, AddOrderRoundTrips) {
 
     MarketDataMessage decoded;
     std::size_t consumed = 0;
-    ASSERT_EQ(decode(std::span(buf.data(), size), decoded, consumed), DecodeResult::Ok);
+    ASSERT_EQ(decode(std::span(buf.data(), size), decoded, consumed), MarketDataDecodeResult::Ok);
     EXPECT_EQ(consumed, size);
     ASSERT_TRUE(std::holds_alternative<AddOrderMd>(decoded));
     EXPECT_EQ(std::get<AddOrderMd>(decoded), msg);
@@ -38,7 +38,7 @@ TEST(MarketData, AddOrderRoundTripsSellSideAndNegativeIsh) {
 
     MarketDataMessage decoded;
     std::size_t consumed = 0;
-    ASSERT_EQ(decode(std::span(buf.data(), size), decoded, consumed), DecodeResult::Ok);
+    ASSERT_EQ(decode(std::span(buf.data(), size), decoded, consumed), MarketDataDecodeResult::Ok);
     EXPECT_EQ(std::get<AddOrderMd>(decoded), msg);
 }
 
@@ -49,7 +49,7 @@ TEST(MarketData, TradeRoundTrips) {
 
     MarketDataMessage decoded;
     std::size_t consumed = 0;
-    ASSERT_EQ(decode(std::span(buf.data(), size), decoded, consumed), DecodeResult::Ok);
+    ASSERT_EQ(decode(std::span(buf.data(), size), decoded, consumed), MarketDataDecodeResult::Ok);
     EXPECT_EQ(consumed, size);
     ASSERT_TRUE(std::holds_alternative<TradeMd>(decoded));
     EXPECT_EQ(std::get<TradeMd>(decoded), msg);
@@ -62,7 +62,7 @@ TEST(MarketData, DeleteOrderRoundTrips) {
 
     MarketDataMessage decoded;
     std::size_t consumed = 0;
-    ASSERT_EQ(decode(std::span(buf.data(), size), decoded, consumed), DecodeResult::Ok);
+    ASSERT_EQ(decode(std::span(buf.data(), size), decoded, consumed), MarketDataDecodeResult::Ok);
     EXPECT_EQ(consumed, size);
     ASSERT_TRUE(std::holds_alternative<DeleteOrderMd>(decoded));
     EXPECT_EQ(std::get<DeleteOrderMd>(decoded), msg);
@@ -81,7 +81,7 @@ TEST(MarketData, EncodedSizesMatchDocumentedLayout) {
 TEST(MarketData, DecodeRejectsEmptyBuffer) {
     MarketDataMessage decoded;
     std::size_t consumed = 0;
-    EXPECT_EQ(decode(std::span<const std::byte>{}, decoded, consumed), DecodeResult::TooShort);
+    EXPECT_EQ(decode(std::span<const std::byte>{}, decoded, consumed), MarketDataDecodeResult::TooShort);
 }
 
 TEST(MarketData, DecodeRejectsTruncatedMessage) {
@@ -92,14 +92,14 @@ TEST(MarketData, DecodeRejectsTruncatedMessage) {
     MarketDataMessage decoded;
     std::size_t consumed = 0;
     // One byte short of the full 30-byte AddOrderMd encoding.
-    EXPECT_EQ(decode(std::span(buf.data(), size - 1), decoded, consumed), DecodeResult::TooShort);
+    EXPECT_EQ(decode(std::span(buf.data(), size - 1), decoded, consumed), MarketDataDecodeResult::TooShort);
 }
 
 TEST(MarketData, DecodeRejectsUnknownTag) {
     std::array<std::byte, 4> buf{std::byte{'Z'}, std::byte{0}, std::byte{0}, std::byte{0}};
     MarketDataMessage decoded;
     std::size_t consumed = 0;
-    EXPECT_EQ(decode(std::span(buf), decoded, consumed), DecodeResult::UnknownMsgType);
+    EXPECT_EQ(decode(std::span(buf), decoded, consumed), MarketDataDecodeResult::UnknownMsgType);
 }
 
 TEST(MarketData, ConsumedAllowsBackToBackFraming) {
@@ -112,11 +112,11 @@ TEST(MarketData, ConsumedAllowsBackToBackFraming) {
 
     MarketDataMessage decoded;
     std::size_t consumed = 0;
-    ASSERT_EQ(decode(std::span(combined.data(), offset), decoded, consumed), DecodeResult::Ok);
+    ASSERT_EQ(decode(std::span(combined.data(), offset), decoded, consumed), MarketDataDecodeResult::Ok);
     ASSERT_TRUE(std::holds_alternative<AddOrderMd>(decoded));
     EXPECT_EQ(std::get<AddOrderMd>(decoded), add);
 
-    ASSERT_EQ(decode(std::span(combined.data() + consumed, offset - consumed), decoded, consumed), DecodeResult::Ok);
+    ASSERT_EQ(decode(std::span(combined.data() + consumed, offset - consumed), decoded, consumed), MarketDataDecodeResult::Ok);
     ASSERT_TRUE(std::holds_alternative<DeleteOrderMd>(decoded));
     EXPECT_EQ(std::get<DeleteOrderMd>(decoded), del);
 }
