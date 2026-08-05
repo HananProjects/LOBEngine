@@ -14,7 +14,7 @@ full milestone plan and phase status.
 ## Build
 
 ```sh
-brew install cmake   # if not already installed
+brew install cmake ninja   # if not already installed
 cmake --preset debug
 cmake --build --preset debug
 ctest --preset debug
