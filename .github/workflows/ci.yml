@@ -7,8 +7,8 @@ on:
 
 jobs:
   build-and-test:
-    # Debug preset already builds under ASan+UBSan (see CMakePresets.json) — this one
-    # job covers both correctness and memory/UB safety until M3 adds a TSan job.
+    # Debug preset builds under ASan+UBSan (see CMakePresets.json) — covers
+    # correctness and memory/UB safety.
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,3 +27,19 @@ jobs:
         run: |
           ./build/debug/bench/bench_pool_vs_malloc
           ./build/debug/bench/bench_matching_engine
+
+  build-and-test-tsan:
+    # Added in M3: SPSCRingBuffer's correctness claim only means anything if
+    # a real two-thread stress test runs clean under ThreadSanitizer on
+    # every push, not just once on a dev machine.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ninja
+        run: brew install ninja
+      - name: Configure
+        run: cmake --preset debug-tsan
+      - name: Build
+        run: cmake --build --preset debug-tsan
+      - name: Test
+        run: ctest --preset debug-tsan

@@ -25,6 +25,31 @@ add_library(lobengine_core
 target_include_directories(lobengine_core PUBLIC ${CMAKE_SOURCE_DIR}/include)
 target_link_libraries(lobengine_core PUBLIC lobengine_options)
 
+find_package(Threads REQUIRED)
+
+# Header-only: SPSCRingBuffer<T> is a template. Threads::Threads is here
+# (not just on the tests target) since anything using this queue across
+# threads needs it, not just the test binary.
+add_library(lobengine_concurrency INTERFACE)
+target_include_directories(lobengine_concurrency INTERFACE ${CMAKE_SOURCE_DIR}/include)
+target_link_libraries(lobengine_concurrency INTERFACE lobengine_options Threads::Threads)
+
+# protocol/ only needs core/types.hpp's type aliases (header-only, no link
+# dependency on lobengine_core) — see CLAUDE.md's "core/ never depends on
+# protocol/" convention; this is the reverse, always-fine direction.
+add_library(lobengine_protocol
+    src/protocol/fix_lite.cpp
+    src/protocol/market_data.cpp
+)
+target_include_directories(lobengine_protocol PUBLIC ${CMAKE_SOURCE_DIR}/include)
+target_link_libraries(lobengine_protocol PUBLIC lobengine_options)
+
+add_library(lobengine_net
+    src/net/udp_socket.cpp
+)
+target_include_directories(lobengine_net PUBLIC ${CMAKE_SOURCE_DIR}/include)
+target_link_libraries(lobengine_net PUBLIC lobengine_options)
+
 if(LOBENGINE_BUILD_TESTS)
     include(FetchContent)
     set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
