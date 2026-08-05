@@ -7,40 +7,33 @@ on:
 
 jobs:
   build-and-test:
-    # Debug preset builds under ASan+UBSan (see CMakePresets.json) — covers
-    # correctness and memory/UB safety.
+    # Full matrix (completed in M5): every preset CMakePresets.json defines
+    # runs on every push — plain/optimized (release), ASan+UBSan (debug),
+    # and ThreadSanitizer (debug-tsan). SPSCRingBuffer's correctness claim
+    # (see CLAUDE.md's concurrency section) only means anything if the real
+    # two-thread stress test runs clean under TSan on every push, not just
+    # once on a dev machine — same reasoning for ASan+UBSan on debug.
     runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [debug, debug-tsan, release]
     steps:
       - uses: actions/checkout@v4
       - name: Install Ninja
         run: brew install ninja
       - name: Configure
-        run: cmake --preset debug
+        run: cmake --preset ${{ matrix.preset }}
       - name: Build
-        run: cmake --build --preset debug
+        run: cmake --build --preset ${{ matrix.preset }}
       - name: Test
-        run: ctest --preset debug
+        run: ctest --preset ${{ matrix.preset }}
       - name: Smoke-run benchmarks
-        # Confirms the bench binaries build and run cleanly. Not for real
-        # numbers — CI hardware is noisy/unrepresentative; those only ever
-        # come from a manual `release`-preset run (see CLAUDE.md).
+        # Confirms the bench binaries build and run cleanly on every preset.
+        # Not for real numbers — CI hardware is noisy/unrepresentative;
+        # those only ever come from a manual `release`-preset run on a known
+        # machine (see CLAUDE.md).
         run: |
-          ./build/debug/bench/bench_pool_vs_malloc
-          ./build/debug/bench/bench_matching_engine
-          ./build/debug/bench/bench_end_to_end
-
-  build-and-test-tsan:
-    # Added in M3: SPSCRingBuffer's correctness claim only means anything if
-    # a real two-thread stress test runs clean under ThreadSanitizer on
-    # every push, not just once on a dev machine.
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install Ninja
-        run: brew install ninja
-      - name: Configure
-        run: cmake --preset debug-tsan
-      - name: Build
-        run: cmake --build --preset debug-tsan
-      - name: Test
-        run: ctest --preset debug-tsan
+          ./build/${{ matrix.preset }}/bench/bench_pool_vs_malloc
+          ./build/${{ matrix.preset }}/bench/bench_matching_engine
+          ./build/${{ matrix.preset }}/bench/bench_end_to_end
