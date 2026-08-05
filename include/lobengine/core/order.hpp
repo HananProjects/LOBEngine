@@ -4,8 +4,8 @@
 
 namespace lobengine {
 
-// Allocated via plain new/delete in M1; replaced by ObjectPool<Order, Capacity>
-// in M2 (TODO(M2)) to remove per-order heap allocation from the matching path.
+// Allocated from an ObjectPool<Order, kOrderPoolCapacity> owned by OrderBook
+// (see order_book.hpp) — no per-order heap allocation on the matching path.
 struct Order {
     OrderId id = 0;
     Price price = 0;    // meaningful for Limit orders; ignored for Market

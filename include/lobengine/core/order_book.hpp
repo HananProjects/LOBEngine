@@ -4,11 +4,19 @@
 #include <unordered_map>
 #include <vector>
 
+#include "lobengine/core/object_pool.hpp"
 #include "lobengine/core/price_level.hpp"
 
 namespace lobengine {
 
 enum class CancelResult : std::uint8_t { Cancelled, NotFound };
+
+// Compile-time bound on orders resting in a single OrderBook at once. Sized
+// generously for both realistic single-instrument order counts and the
+// bench/ binaries (bench_matching_engine, bench_pool_vs_malloc); exhausting
+// it is a capacity-planning error, not a normal runtime condition (see
+// ObjectPool::acquire()'s doc comment).
+inline constexpr std::size_t kOrderPoolCapacity = 1u << 20;  // 1,048,576
 
 // Direct-indexed array of price levels + an occupied-level bitmap, covering a
 // bounded, configured [min_price, max_price] tick range per instrument. See
@@ -28,7 +36,9 @@ public:
     // Sentinel (min_price()-1 for Buy, max_price()+1 for Sell) means no liquidity.
     Price best(Side side) const noexcept { return side == Side::Buy ? cached_best_bid_ : cached_best_ask_; }
 
-    // Inserts a new resting order. Precondition: in_range(price).
+    // Inserts a new resting order. Precondition: in_range(price). Returns
+    // nullptr, inserting nothing, if the order pool is exhausted
+    // (kOrderPoolCapacity orders already resting).
     Order* add(OrderId id, Price price, Qty quantity, Side side, SeqNum seq);
 
     // O(1) given a valid, currently-resting Order* (e.g. one returned by add()).
@@ -69,6 +79,7 @@ private:
     std::unordered_map<OrderId, Order*> id_index_;
     Price cached_best_bid_;
     Price cached_best_ask_;
+    ObjectPool<Order, kOrderPoolCapacity> pool_;
 };
 
 }  // namespace lobengine

@@ -20,3 +20,10 @@ jobs:
         run: cmake --build --preset debug
       - name: Test
         run: ctest --preset debug
+      - name: Smoke-run benchmarks
+        # Confirms the bench binaries build and run cleanly. Not for real
+        # numbers — CI hardware is noisy/unrepresentative; those only ever
+        # come from a manual `release`-preset run (see CLAUDE.md).
+        run: |
+          ./build/debug/bench/bench_pool_vs_malloc
+          ./build/debug/bench/bench_matching_engine
