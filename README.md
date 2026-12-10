@@ -1,11 +1,9 @@
 # LOBEngine
 
-A C++20 limit order book and matching engine, built to demonstrate low-latency
-trading-systems engineering for Chicago-area quant/market-making firm
-applications (Jump Trading, DRW, Optiver, Akuna Capital, Citadel Securities,
-IMC, CME Group). Judged on measured latency numbers with an honest methodology
-writeup, not on feature breadth — every number below is real `bench/` output
-from this repo, never estimated.
+A C++20 limit order book and matching engine, built to explore low-latency
+trading-systems engineering. Judged on measured latency numbers with an honest
+methodology writeup, not on feature breadth: every number below is real
+`bench/` output from this repo, never estimated.
 
 **Status: feature-complete (M0-M4).** The full pipeline below runs as real
 threads today: an order-entry gateway decodes FIX-lite orders off a real
