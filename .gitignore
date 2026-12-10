@@ -20,3 +20,8 @@ bench/results/*.csv
 # clangd
 .cache/
 .clangd/
+
+# Local AI-assistant notes (kept local, never published)
+CLAUDE.md
+AGENTS.md
+.claude/
